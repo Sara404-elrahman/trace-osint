@@ -519,3 +519,9 @@ What a run can contact today, counted from the catalog objects rather than typed
 14 username platforms with 13 enabled; 1 of 2 email lookups enabled (Gravatar on, Have I
 Been Pwned off pending a paid API key); 0 of 1 phone lookups enabled (Twilio Lookup off).
 The home page prints the same four numbers from the same code.
+
+## Run it in the cloud (Codespaces)
+
+افتح زر Code الأخضر ← Codespaces ← Create codespace on main.
+After Codespaces opens, run `python scripts/run_local.py` in the terminal.
+The app runs on port 8000; open the forwarded port in your browser.
