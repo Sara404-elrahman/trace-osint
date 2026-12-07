@@ -1,0 +1,4 @@
+# git status --short --untracked-files=no
+# run in a worktree checked out at cd8b87047ab8d6f0df16836edd1ab82cdf6d4251
+# regenerated in Phase 3.2.1: the original captured the pre-commit tree
+# (no output below: the commit itself has no tracked changes)

@@ -1,0 +1,22 @@
+$ grep -rn 'create_all\|drop_all\|create_schema' app/ --include='*.py'
+app/db/migrations.py:6:``scripts/dev_create_schema.py``, the documented development utility. Both go
+app/db/session.py:72:    async def create_schema(self) -> None:
+app/db/session.py:81:            await connection.run_sync(Base.metadata.create_all)
+app/db/session.py:87:            await connection.run_sync(Base.metadata.drop_all)
+
+# every match above is a definition, a line inside one of those definitions, or a docstring
+
+$ grep -rn 'create_all\|drop_all\|create_schema' app/ --include='*.py' | grep -v 'app/db/session.py'
+app/db/migrations.py:6:``scripts/dev_create_schema.py``, the documented development utility. Both go
+
+$ grep -rn 'import alembic\|from alembic' app/ --include='*.py'
+app/db/migrations.py:23:    from alembic.config import Config
+app/db/migrations.py:37:    from alembic import command
+app/db/migrations.py:44:    from alembic import command
+app/db/migrations.py:54:    from alembic import command
+
+$ grep -rn 'import alembic\|from alembic' app/ --include='*.py' | grep -v 'app/db/migrations.py'
+(no match: Alembic is imported only by app/db/migrations.py, which no application module imports)
+
+$ grep -rn 'create_schema' app/main.py
+(no match: the lifespan no longer creates the schema)

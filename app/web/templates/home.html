@@ -1,0 +1,81 @@
+{#- HOME: the reference's shape, in this project's own numbers.
+    Header (in base.html) with the language switch and the theme toggle; a muted counts line
+    computed from the catalog; one headline; one subline; the field with its button; the
+    consent line; one hint line; a divider; four compact "how it works" cards.
+    No user-facing text here: every string comes from S, every number from catalog. -#}
+{% extends "base.html" %}
+{% set nav = 'home' %}
+{% block title %}{{ S['home_title'] }}{% endblock %}
+{% block bodyclass %}home{% endblock %}
+
+{% block content %}
+<section class="hero hero-min" id="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+
+  <h1 class="min-h1">{{ S['home_h1_short'] }}</h1>
+  <p class="min-sub">{{ S['home_sub'] }}</p>
+
+  <form class="card scan" id="scan-form" data-api="{{ api_prefix|default('/api') }}" data-kinds="{{ kinds_supported|join(',') }}" novalidate>
+    <div class="field">
+      <svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr" for="target">{{ S['home_input_label'] }}</label>
+      <input id="target" name="target" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="{{ S['home_placeholder'] }}">
+      <span class="kind" id="kind-tag" hidden></span>
+      <button class="btn" id="go" type="submit">{{ S['home_start'] }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    {#- The refusal, under the button that caused it. It used to sit past the options
+        block, where a phone showed nothing at all: the card fills the alert and the
+        stylesheet hid it. -#}
+    <p class="err" id="form-err" role="alert"></p>
+
+    <label class="chk consent-line"><input type="checkbox" id="consent" name="consent"><span>{{ S['home_consent_html']|safe }}</span></label>
+
+    <details class="opts-min" id="opts">
+      <summary>{{ S['home_options'] }}</summary>
+      <div class="opts">
+        <div class="row2">
+          <label>{{ S['who_label'] }}<input name="label" maxlength="120" autocomplete="off"></label>
+          <label>{{ S['home_operator_label'] }}<input name="operator" maxlength="32" autocomplete="off"></label>
+        </div>
+
+        {% if sources %}
+        <details class="plats" id="plats">
+          <summary>{{ S['home_platforms_sel_html'].format(count=S['home_all_n'].format(n=sources|length), asked=catalog.username_contactable)|safe }}</summary>
+          <div class="bar"><a href="#" id="plats-all">{{ S['home_select_all'] }}</a><a href="#" id="plats-none">{{ S['home_select_none'] }}</a></div>
+          <div class="pl">
+            {% for cat, items in sources|groupby('category') %}
+              <h4>{{ cat }}</h4>
+              {% for s in items %}<label><input type="checkbox" name="source" value="{{ s.name }}" checked>{{ s.name }}{% if s.category %} <span class="kind">{{ s.category }}</span>{% endif %}</label>{% endfor %}
+            {% endfor %}
+          </div>
+        </details>
+        {% endif %}
+
+        <p class="notice" id="kind-note" hidden>{{ S['home_kind_note_html']|safe }}</p>
+      </div>
+    </details>
+
+  </form>
+
+  <p class="hintline">{{ S['home_after'] }} <a href="/sample">{{ S['home_sample_link'] }}</a> <a href="/investigations">{{ S['home_view_history'] }}</a></p>
+
+  <div class="strip strip-3" role="list">
+    <div role="listitem"><b>{{ catalog.username_contactable }}</b><span>{{ S['stat_scans_now'] }}</span></div>
+    <div role="listitem"><b>{% if catalog.username_verified is none %}&mdash;{% else %}{{ catalog.username_verified }}{% endif %}</b><span>{{ S['stat_verified'] }}</span></div>
+    <div role="listitem"><b>{{ catalog.username_catalog }}</b><span>{{ S['stat_catalog_total'] }}</span></div>
+  </div>
+  <p class="hint" id="strip-note">{{ S['home_strip_note'] }}</p>
+
+  <hr class="rule">
+
+  <section class="how" id="how">
+    <h2>{{ S['home_how'] }}</h2>
+    <div class="steps steps-4">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><h4>{{ S['home_step1_t'] }}</h4><p>{{ S['home_card1_d'] }}</p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h6l2-6 2 12 2-6h4"/></svg><h4>{{ S['home_step2_t'] }}</h4><p>{{ S['home_card2_d'] }}</p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><h4>{{ S['home_step3_t'] }}</h4><p>{{ S['home_card3_d'] }}</p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h8l4 4v12H7zM15 4v4h4"/></svg><h4>{{ S['home_step4_t'] }}</h4><p>{{ S['home_card4_d'] }}</p></div>
+    </div>
+  </section>
+</section>
+{% endblock %}

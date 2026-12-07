@@ -1,0 +1,5 @@
+cd8b87047ab8d6f0df16836edd1ab82cdf6d4251
+Phase 3.2: expand the verified platform catalog to twelve
+# This file describes the commit above. Regenerated in Phase 3.2.1: the
+# original recorded the parent commit, because it was written before the
+# commit existed.

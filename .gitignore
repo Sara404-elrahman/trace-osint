@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite3
+reports/*.zip
+docs/_build/
+.DS_Store
+# Internal working material: never published
+docs/audit/
+reports/*.tar.gz
+reports/selfcheck-latest.json

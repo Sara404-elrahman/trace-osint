@@ -1,0 +1,6 @@
+# Development and test dependencies.
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+httpx==0.29.0
+pypdf==7.2.0  # reads the PDF text layer back in the report tests

@@ -1,0 +1,92 @@
+{#- DIFF: difference between two runs. No user-facing text here: all from S.
+    Context: diff = RunDiffOut exactly as in TRACE_demo_gaps_spec section 1
+      (GET /api/investigations/{a}/diff/{b}); that route does not exist at tip 6b62176.
+      a, b: {id, operator, status, started_at, label}; complete; summary{changed, unchanged,
+      not_comparable, only_in_a, only_in_b}; rows[]{target, source, class, a|null, b|null,
+      fields_changed[], reason|null}.  only_changes: bool.
+    Rules: non-definitive state on either side = Not comparable, never "disappeared";
+    a pair in one run = Only in A/B, never Not found; incomplete run = incomplete diff.
+    Rows are in API order, not re-sorted. -#}
+{% extends "base.html" %}
+{% from "_macros.html" import ts, outcome, outcome_text, conf, status_pill, band, kind, verification with context %}
+{% block title %}{{ S['diff_title'].format(a=diff.a.id[:8], b=diff.b.id[:8]) }}{% endblock %}
+
+{% macro side(x) -%}
+  {%- if x -%}<b {% if outcome(x.state) == 'found' %}class="acc"{% endif %}>{{ outcome_text(x.state) }}</b>
+    <small>{{ verification(x.verification_status) }}, {{ S['confidence_word'] }} {{ conf(x.confidence) }}</small>
+  {%- else -%}<span class="none">{{ S['diff_no_row'] }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% block banner %}
+{% if not diff.complete %}
+  {% call band() %}{{ S['diff_band_html'].format(a=status_pill(diff.a.status), b=status_pill(diff.b.status))|safe }}{% endcall %}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="/investigations">{{ S['crumb_history'] }}</a> / {{ S['crumb_compare'] }}</p>
+<h1>{{ S['diff_h1'] }} {% if diff.complete %}<span class="pill done">{{ S['diff_pill_complete'] }}</span>{% else %}<span class="pill warn">{{ S['diff_pill_incomplete'] }}</span>{% endif %}</h1>
+
+<table>
+  <thead><tr><th scope="col"></th><th scope="col">{{ S['diff_run_a'] }}</th><th scope="col">{{ S['diff_run_b'] }}</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">{{ S['diff_investigation'] }}</th>
+      <td><a href="/investigations/{{ diff.a.id }}">{{ diff.a.label or S['untitled'] }}</a><small class="mono">{{ diff.a.id }}</small></td>
+      <td><a href="/investigations/{{ diff.b.id }}">{{ diff.b.label or S['untitled'] }}</a><small class="mono">{{ diff.b.id }}</small></td></tr>
+    <tr><th scope="row">{{ S['col_status'] }}</th><td>{{ status_pill(diff.a.status) }}</td><td>{{ status_pill(diff.b.status) }}</td></tr>
+    <tr><th scope="row">{{ S['diff_started'] }}</th><td>{{ ts(diff.a.started_at) }}</td><td>{{ ts(diff.b.started_at) }}</td></tr>
+    <tr><th scope="row">{{ S['asked_by'] }}</th><td>{{ diff.a.operator }}</td><td>{{ diff.b.operator }}</td></tr>
+  </tbody>
+</table>
+<p class="hint">{{ S['operator_note'] }}.</p>
+
+{% set sm = diff.summary %}
+<div class="stats" style="--n:5" aria-label="{{ S['diff_summary'] }}">
+  <div class="s-found"><b>{{ sm.changed }}</b><span>{{ S['diff_s_changed'] }}</span></div>
+  <div><b>{{ sm.unchanged }}</b><span>{{ S['diff_s_unchanged'] }}</span></div>
+  <div class="s-cnc"><b>{{ sm.not_comparable }}</b><span>{{ S['diff_s_nc'] }}</span></div>
+  <div class="s-cnc"><b>{{ sm.only_in_a }}</b><span>{{ S['diff_s_a'] }}</span></div>
+  <div class="s-cnc"><b>{{ sm.only_in_b }}</b><span>{{ S['diff_s_b'] }}</span></div>
+</div>
+{% if not diff.complete %}<p class="warn">{{ S['diff_lower_bound'] }}</p>{% endif %}
+<p class="hint">{{ S['diff_evidence_note'] }}
+  {% if only_changes %}{{ S['diff_only_showing'] }} <a href="?">{{ S['diff_show_all'] }}</a>.{% else %}<a href="?only_changes=true">{{ S['diff_show_changed'] }}</a>.{% endif %}</p>
+
+{% set groups = [
+  ('changed','diff_g_changed','diff_g_changed_d', false),
+  ('not_comparable','diff_g_nc','diff_g_nc_d', true),
+  ('only_in_a','diff_g_a','diff_g_a_d', true),
+  ('only_in_b','diff_g_b','diff_g_b_d', true),
+  ('unchanged','diff_g_unchanged','diff_g_unchanged_d', false),
+] %}
+{% for key, title, blurb, attn in groups %}
+  {% set rs = diff.rows|selectattr('class', 'equalto', key)|list %}
+  {% if rs and not (only_changes and key == 'unchanged') %}
+  <section class="dgroup {{ 'attn' if attn }}">
+    <h2>{{ S[title] }} <span class="mut mono">{{ rs|length }}</span></h2>
+    <p class="hint">{{ S[blurb] }}</p>
+    <table>
+      <thead><tr><th scope="col">{{ S['col_identifier'] }}</th><th scope="col">{{ S['col_platform'] }}</th><th scope="col">{{ S['diff_col_a'] }}</th><th scope="col">{{ S['diff_col_b'] }}</th><th scope="col">{{ S['diff_col_what'] }}</th></tr></thead>
+      <tbody>
+      {% for r in rs %}
+        <tr class="{{ 'open' if attn }}">
+          <td><span class="kind">{{ kind(r.target.kind) }}</span> <span class="mono">{{ r.target.value }}</span></td>
+          <td>{{ r.source.name }}</td>
+          <td>{{ side(r.a) }}</td>
+          <td>{{ side(r.b) }}</td>
+          <td>
+            {% if key == 'changed' %}{% for fld in r.fields_changed %}{{ S['field_' ~ fld] if ('field_' ~ fld) in S else fld }}{{ ', ' if not loop.last }}{% endfor %}
+              {% if r.a and r.b and r.a.public_url != r.b.public_url %}<small class="mono">{{ r.a.public_url or S['diff_no_link'] }} {{ S['diff_to'] }} {{ r.b.public_url or S['diff_no_link'] }}</small>{% endif %}
+            {% elif key == 'not_comparable' %}{% if r.a and outcome(r.a.state) == 'cnc' and r.b and outcome(r.b.state) == 'cnc' %}{{ S['diff_nc_both'] }}{% elif r.a and outcome(r.a.state) == 'cnc' %}{{ S['diff_nc_a'] }}{% else %}{{ S['diff_nc_b'] }}{% endif %}
+            {% elif key in ('only_in_a','only_in_b') %}{{ r.reason if r.reason and r.reason != 'unknown' else S['diff_no_reason'] }}
+            {% else %}{{ S['diff_no_diff'] }}{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+{% endfor %}
+{% if not diff.rows %}<p class="empty">{{ S['diff_empty'] }}{% if not diff.complete %} {{ S['diff_empty_incomplete'] }}{% endif %}</p>{% endif %}
+{% endblock %}

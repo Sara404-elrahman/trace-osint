@@ -1,0 +1,40 @@
+{#- HISTORY. Context: S, rows (see _history_rows.html), total, limit, offset. -#}
+{% extends "base.html" %}
+{% from "_macros.html" import pl with context %}
+{% set nav = 'history' %}
+{% block title %}{{ S['hist_title'] }}{% endblock %}
+{% block content %}
+{% set noun = pl(total, 'investigation') %}
+<h1>{{ S['hist_h1'] }}</h1>
+<p class="hint">{% if total > limit %}{{ S['hist_showing'].format(from_=offset + 1, to=[offset + limit, total]|min, total=total, noun=noun) }}{% else %}{{ S['hist_count'].format(total=total, noun=noun) }}{% endif %}
+  {{ S['hist_note'] }}</p>
+
+{% if rows %}
+  {% include "_history_rows.html" %}
+  <nav class="hint" style="display:flex;gap:18px;margin:12px 0" aria-label="{{ S['hist_pages'] }}">
+    {% if offset > 0 %}<a href="?offset={{ [offset - limit, 0]|max }}&amp;limit={{ limit }}">{{ S['hist_newer'] }}</a>{% endif %}
+    {% if offset + limit < total %}<a href="?offset={{ offset + limit }}&amp;limit={{ limit }}">{{ S['hist_older'] }}</a>{% endif %}
+  </nav>
+  <section class="panel">
+    <h3>{{ S['hist_compare'] }}</h3>
+    <form method="get" action="/diff" class="opts" style="margin:0">
+      <div class="row2">
+        <label>{{ S['hist_base'] }}<input name="a" class="mono" required></label>
+        <label>{{ S['hist_other'] }}<input name="b" class="mono" required></label>
+      </div>
+      <div><button class="btn ghost" type="submit">{{ S['hist_compare_btn'] }}</button></div>
+    </form>
+  </section>
+{% else %}
+  <p class="empty">{{ S['hist_empty_html']|safe }}</p>
+{% endif %}
+
+{#- The three catalog numbers, the same three in the same order as the landing page and
+    the statistics page, counted by the same function. A reader who moves between the
+    list and the page beside it should not have to reconcile two totals. -#}
+<div class="strip strip-3" role="list" id="history-strip">
+  <div role="listitem"><b>{{ catalog.username_contactable }}</b><span>{{ S['stat_scans_now'] }}</span></div>
+  <div role="listitem"><b>{% if catalog.username_verified is none %}&mdash;{% else %}{{ catalog.username_verified }}{% endif %}</b><span>{{ S['stat_verified'] }}</span></div>
+  <div role="listitem"><b>{{ catalog.username_catalog }}</b><span>{{ S['stat_catalog_total'] }}</span></div>
+</div>
+{% endblock %}
